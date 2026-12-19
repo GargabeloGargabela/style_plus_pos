@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>ستايل بلس POS | نظام إدارة محل الملابس</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 left-4 right-4 md:left-6 md:right-auto md:w-80 z-[100] flex flex-col gap-2 pointer-events-none no-print"></div>
+
+  <!-- Print Area -->
+  <div id="print-area" class="hidden print:block"></div>
+
+  <!-- Login / Role Switch Screen -->
+  <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 no-print">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-6 sm:p-8 border border-slate-100">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div id="auth-logo-box" class="w-16 h-16 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg mb-3 overflow-hidden">
+          <i data-lucide="shirt" class="w-8 h-8"></i>
+        </div>
+        <h1 id="auth-store-name" class="text-2xl font-extrabold text-slate-900">ستايل بلس للملابس</h1>
+        <p class="text-sm text-slate-500 mt-1">نظام إدارة المبيعات والمخزون والماليات (PWA)</p>
+      </div>
+
+      <div class="space-y-3 mb-6">
+        <label class="block text-xs font-bold text-slate-500 uppercase tracking-wide">اختر الحساب للدخول (الوضع التجريبي / أو Firebase)</label>
+        <button data-role-login="owner" class="w-full flex items-center justify-between p-3.5 rounded-2xl border-2 border-indigo-100 hover:border-indigo-500 hover:bg-indigo-50/50 transition text-right group">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
+              <i data-lucide="crown" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="font-bold text-slate-900">صاحب المحل (Owner)</div>
+              <div class="text-xs text-slate-500">صلاحية كاملة + صافي الأرباح + الإعدادات</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-left" class="w-5 h-5 text-slate-400 group-hover:text-indigo-600"></i>
+        </button>
+
+        <button data-role-login="manager" class="w-full flex items-center justify-between p-3.5 rounded-2xl border-2 border-emerald-100 hover:border-emerald-500 hover:bg-emerald-50/50 transition text-right group">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
+              <i data-lucide="shield-check" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="font-bold text-slate-900">مدير المحل (Manager)</div>
+              <div class="text-xs text-slate-500">المخزن، المشتريات، التحصيلات، المصاريف</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-left" class="w-5 h-5 text-slate-400 group-hover:text-emerald-600"></i>
+        </button>
+
+        <button data-role-login="seller" class="w-full flex items-center justify-between p-3.5 rounded-2xl border-2 border-amber-100 hover:border-amber-500 hover:bg-amber-50/50 transition text-right group">
+          <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
+              <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="font-bold text-slate-900">البائع / الكاشير (Seller)</div>
+              <div class="text-xs text-slate-500">شاشة البيع والفواتير فقط (الماليات مخفية)</div>
+            </div>
+          </div>
+          <i data-lucide="chevron-left" class="w-5 h-5 text-slate-400 group-hover:text-amber-600"></i>
+        </button>
+      </div>
+
+      <div class="border-t border-slate-100 pt-4 text-center">
+        <p class="text-xs text-slate-400">يمكنك ربط مشروع Firebase الخاص بك من تاب الإعدادات بعد الدخول كصاحب محل.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="hidden min-h-screen flex flex-col md:flex-row no-print">
+
+    <!-- Desktop Sidebar -->
+    <aside class="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 md:right-0 bg-slate-900 text-white z-30 shadow-xl">
+      <div class="p-5 border-b border-slate-800 flex items-center gap-3">
+        <div id="sidebar-logo" class="w-10 h-10 rounded-xl bg-indigo-600 flex items-center justify-center shrink-0 overflow-hidden">
+          <i data-lucide="shirt" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h2 id="sidebar-store-name" class="font-bold text-sm truncate">ستايل بلس للملابس</h2>
+          <span id="sidebar-role-badge" class="inline-block text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 mt-0.5">صاحب المحل</span>
+        </div>
+      </div>
+
+      <nav id="desktop-nav" class="flex-1 p-3 space-y-1 overflow-y-auto no-scrollbar"></nav>
+
+      <div class="p-3 border-t border-slate-800 space-y-2">
+        <div id="firebase-status-desktop" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-800/70 text-xs text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span>وضع تجريبي محلي</span>
+        </div>
+        <button id="btn-logout-desktop" class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-sm text-rose-300 hover:bg-rose-500/10 transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>تبديل الحساب / خروج</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Wrapper -->
+    <div class="flex-1 md:mr-64 flex flex-col min-h-screen pb-20 md:pb-6">
+      <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="mobile-header-logo" class="md:hidden w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 overflow-hidden">
+            <i data-lucide="shirt" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h1 id="page-title" class="text-base sm:text-lg font-extrabold text-slate-900 truncate">نقطة البيع (POS)</h1>
+            <p id="page-subtitle" class="text-xs text-slate-500 hidden sm:block">إصدار الفواتير وخصم المخزون تلقائياً</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="mobile-role-badge" class="md:hidden text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700"></span>
+          <button id="btn-logout-mobile" class="md:hidden p-2 rounded-xl bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-600" title="تبديل الحساب">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="flex-1 p-3 sm:p-5 max-w-7xl w-full mx-auto"></main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav id="mobile-bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 px-1 py-1.5 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"></nav>
+  </div>
+
+  <!-- Mobile "More" Bottom Sheet -->
+  <div id="mobile-more-sheet" class="hidden fixed inset-0 z-50 md:hidden no-print">
+    <div id="mobile-more-backdrop" class="absolute inset-0 bg-slate-900/50 backdrop-blur-xs"></div>
+    <div class="absolute bottom-0 inset-x-0 bg-white rounded-t-3xl p-5 pb-8 shadow-2xl max-h-[80vh] overflow-y-auto">
+      <div class="w-12 h-1.5 bg-slate-200 rounded-full mx-auto mb-4"></div>
+      <h3 class="font-bold text-slate-900 mb-3 text-base">كل الأقسام</h3>
+      <div id="mobile-more-items" class="grid grid-cols-2 gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Reusable Responsive Modal (Mobile bottom-sheet, Desktop centered dialog) -->
+  <div id="app-modal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+    <div id="modal-backdrop" class="absolute inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
+    <div class="relative w-full sm:max-w-2xl bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+        <h3 id="modal-title" class="font-extrabold text-base sm:text-lg text-slate-900"></h3>
+        <button id="modal-close-btn" class="p-2 rounded-xl bg-slate-100 text-slate-500 hover:bg-slate-200">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-4 sm:p-6 overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <script src="./js/firebase-config.js"></script>
+  <script src="./js/app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
